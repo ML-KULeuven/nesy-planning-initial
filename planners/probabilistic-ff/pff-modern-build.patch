@@ -1,0 +1,629 @@
+diff --git a/Cachet-1.21-wmc/hash.h b/Cachet-1.21-wmc/hash.h
+index 39493a1..5d6483b 100755
+--- a/Cachet-1.21-wmc/hash.h
++++ b/Cachet-1.21-wmc/hash.h
+@@ -4,7 +4,6 @@
+ #include <list>
+ 
+ #include <linux/kernel.h>
+-#include <linux/sys.h>
+ #include <sys/sysinfo.h>
+ 
+ #include "zchaff_header.h"
+diff --git a/Global.h b/Global.h
+index 6c72315..21e8968 100755
+--- a/Global.h
++++ b/Global.h
+@@ -41,7 +41,7 @@ typedef UINT_PTR           uintp;
+ #define I64_fmt "I64d"
+ #else
+ typedef long long          int64;
+-typedef unsigned long	   uint;
++// uint comes from <sys/types.h> on modern glibc
+ typedef unsigned long long uint64;
+ typedef __PTRDIFF_TYPE__   intp;
+ typedef unsigned __PTRDIFF_TYPE__ uintp;
+diff --git a/ff.h b/ff.h
+index d9a9da9..db43aca 100755
+--- a/ff.h
++++ b/ff.h
+@@ -327,8 +327,8 @@ typedef unsigned char Bool;
+ 
+ /* add elapsed time from main local time vars to specified val
+  */
+-#define TIME( val ) val += ( float ) ( ( end.tms_utime - start.tms_utime + \
+-					 end.tms_stime - start.tms_stime  ) / 100.0 )
++#define TIME( val ) val += ( float ) ( ( ff_end.tms_utime - start.tms_utime + \
++					 ff_end.tms_stime - start.tms_stime  ) / 100.0 )
+ 
+ 
+ 
+@@ -1534,7 +1534,7 @@ Bool process_command_line( int argc, char *argv[] );
+ 
+ 
+ 
+-extern struct tms start, end;
++extern struct tms start, ff_end;
+ 
+ /* used to time the different stages of the planner
+  */
+diff --git a/main.c b/main.c
+index 2552419..512496a 100755
+--- a/main.c
++++ b/main.c
+@@ -89,7 +89,7 @@
+ 
+ 
+ 
+-struct tms start, end;
++struct tms start, ff_end;
+ 
+ /* runtime statistics etc.
+  */
+@@ -836,7 +836,7 @@ int main( int argc, char *argv[] )
+   build_easy_action_templates();
+   build_hard_action_templates();
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( gtempl_time );
+ 
+ 
+@@ -847,7 +847,7 @@ int main( int argc, char *argv[] )
+    */
+   perform_reachability_analysis();
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( greach_time );
+ 
+ 
+@@ -858,7 +858,7 @@ int main( int argc, char *argv[] )
+    */
+   collect_relevant_facts();
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( grelev_time );
+ 
+   times( &start );
+@@ -867,7 +867,7 @@ int main( int argc, char *argv[] )
+    */
+   build_connectivity_graph();
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( gconn_time );
+ 
+ 
+@@ -957,7 +957,7 @@ int main( int argc, char *argv[] )
+   }
+   source_to_dest( &(gplan_states[0]), &ginitial_state );
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( gmem_time );
+ 
+   times( &start );
+@@ -985,7 +985,7 @@ int main( int argc, char *argv[] )
+     found_plan = do_best_first_search();
+   }
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( gsearch_time );
+ 
+   if ( found_plan ) {
+diff --git a/makefile b/makefile
+index eebfda0..ef23be3 100755
+--- a/makefile
++++ b/makefile
+@@ -13,9 +13,9 @@ CC      = gcc
+ CPP      = g++
+ 
+ #CFLAGS	= -O6 -Wall -g -ansi
+-CFLAGS	= -O6 -g -ansi
++CFLAGS	= -O2 -g -fcommon -w
+ # -g -pg
+-#CPPFLAGS = -O6 -Wall -g -ansi -Wno-deprecated
++CPPFLAGS = -O2 -g -w -fpermissive
+ 
+ 
+ LIBS    = -lm -L Cachet-1.21-wmc/ -L MiniSat_v1.14/ -lsat
+diff --git a/relax.cpp b/relax.cpp
+index 613e85c..b81131c 100755
+--- a/relax.cpp
++++ b/relax.cpp
+@@ -458,7 +458,7 @@ Bool satisfies_goal( State *S, State *current_goals )
+     gdecision_stack[gnum_decision_stack++] = m * gcodes[lStime][ft];
+   } /* loop insert goals into decision stack */
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( geval_time );
+   times( &start );
+   /* count models with these constraints
+@@ -481,7 +481,7 @@ Bool satisfies_goal( State *S, State *current_goals )
+       fc = FALSE;
+     }
+   } /* else: both are initialized to 1 in main.c */
+-  times( &end );
++  times( &ff_end );
+   TIME( gwmc_time );
+   times( &start );
+ 
+@@ -1015,7 +1015,7 @@ int get_1P_and_H( State *S, State *current_goals,
+ 
+   gevaluated_states++;
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( gsearch_time );
+   times( &start );
+ 
+@@ -1096,7 +1096,7 @@ int get_1P_and_H( State *S, State *current_goals,
+     gnum_H = gnum_A;
+   }
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( geval_time );
+   times( &start );
+ 
+@@ -1135,7 +1135,7 @@ int get_1P( State *S, State *current_goals,
+ 
+   gevaluated_states++;
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( gsearch_time );
+   times( &start );
+ 
+@@ -1183,7 +1183,7 @@ int get_1P( State *S, State *current_goals,
+ 
+   reset_fixpoint();
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( geval_time );
+   times( &start );
+ 
+@@ -1720,7 +1720,7 @@ void insert_path_implications( State *S, EhcNode *ehc_father, BfsNode *bfs_fathe
+    * is a goal state. (enough goal likelyhood) somewhat wasteful, see above;
+    * normally, we'd need the state formula only for -h 2.
+    */
+-  times( &end );
++  times( &ff_end );
+   TIME( geval_time );
+   times( &start );    
+   
+@@ -1728,7 +1728,7 @@ void insert_path_implications( State *S, EhcNode *ehc_father, BfsNode *bfs_fathe
+    */
+   lStime = r_extend_dynamic_clauses_base( path, S_num_path, path_op );
+   
+-  times( &end );
++  times( &ff_end );
+   TIME( gr_cnf_time );
+   times( &start );
+   
+@@ -1740,7 +1740,7 @@ void insert_path_implications( State *S, EhcNode *ehc_father, BfsNode *bfs_fathe
+    */
+   extend_dynamic_clauses_base_encoding( gnum_fixed_clauses, gnum_fixed_c );
+   
+-  times( &end );
++  times( &ff_end );
+   TIME( gr_enc_time );
+   times( &start );
+   
+@@ -3576,12 +3576,12 @@ Bool disjunction_implied_by_initial_formula( int *dis, int num_dis, Bool *is_dis
+     lr_decision_stack[lr_num_decision_stack++] = (-1) * cdis[i];
+   }
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( geval_time );
+   times( &start );
+   gr_sat_calls++;
+   sat = r_dp_CNF();
+-  times( &end );
++  times( &ff_end );
+   TIME( gr_sat_time );
+   times( &start );
+   if ( sat ) {
+@@ -3699,7 +3699,7 @@ Bool disjunction_implied_by_S_formula( int *dis, int num_dis, Bool *is_dis )
+     gdecision_stack[gnum_decision_stack++] = (-1) * cdis[i];
+   }
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( geval_time );
+   gr_sat_calls++;
+   sat = dp_CNF();
+@@ -5538,7 +5538,7 @@ void get_minimal_disjunction_implied_by_initial_formula( int *dis, int num_dis,
+       lr_decision_stack[lr_num_decision_stack++] = (-1) * cdis[i];
+     }
+     print_r_clauses();
+-    times( &end );
++    times( &ff_end );
+     TIME( geval_time );
+     sat = r_dp_CNF();
+     if ( sat ) {
+@@ -5600,12 +5600,12 @@ void get_minimal_disjunction_implied_by_initial_formula( int *dis, int num_dis,
+       }
+       /* test if this is still implied
+        */
+-      times( &end );
++      times( &ff_end );
+       TIME( geval_time );
+       times( &start );
+       grp_sat_calls++;
+       sat = r_dp_CNF();
+-      times( &end );
++      times( &ff_end );
+       TIME( grp_sat_time );
+       times( &start );
+       if ( sat ) {
+@@ -5835,7 +5835,7 @@ void get_minimal_disjunction_implied_by_state_formula( int *dis, int num_dis, Bo
+       }
+       /* test if this is still implied
+        */
+-      times( &end );
++      times( &ff_end );
+       TIME( geval_time );
+       grp_sat_calls++;
+       sat = dp_CNF();
+@@ -7061,7 +7061,7 @@ Bool goals_likely_enough( int time )
+     fflush(stdout);
+   }
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( geval_time );
+   times( &start );
+ 
+@@ -7070,7 +7070,7 @@ Bool goals_likely_enough( int time )
+       printf("\ntime %d, P test failed!", time);
+       fflush(stdout);
+     }
+-    times( &end );
++    times( &ff_end );
+     TIME( gP_time );
+     times( &start );
+     return FALSE;
+@@ -7081,7 +7081,7 @@ Bool goals_likely_enough( int time )
+     fflush(stdout);
+   }
+   lgoals_not_known = TRUE;
+-  times( &end );
++  times( &ff_end );
+   TIME( gP_time );
+   times( &start );
+   return TRUE;
+@@ -8665,12 +8665,12 @@ Bool disjunctions_supported_by_initial_formula( int **dis, int *num_dis,
+    */
+ 
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( gP_time );
+   times( &start );
+   gwmc_calls++;
+   r_wmc_CNF(&a, &b);
+-  times( &end );
++  times( &ff_end );
+   TIME( gwmc_time );
+   times( &start );
+ 
+@@ -8946,13 +8946,13 @@ Bool disjunctions_supported_by_S_formula( int **dis, int *num_dis,
+    */
+ 
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( gP_time );
+   times( &start );
+   gwmc_calls++;
+   gnum_decision_stack = 0;
+   wmc_CNF(&a, &b);
+-  times( &end );
++  times( &ff_end );
+   TIME( gwmc_time );
+   times( &start );
+ 
+@@ -9164,7 +9164,7 @@ void preselect_P_actions( int time )
+     fflush(stdout);
+   }
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( geval_time );
+   times( &start );
+ 
+@@ -9174,7 +9174,7 @@ void preselect_P_actions( int time )
+   l1P_preselection_done = select_disjunctions_supported_by_formula( Utime, goalU, num_goalU,
+ 								    ggoal_probability );
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( gP_time );
+   times( &start );
+ 
+@@ -11565,14 +11565,14 @@ void r_external_cachet_CNF( double *a, double *b )
+ 
+   /* don't count time for file creation!
+    */
+-  times( &end );
++  times( &ff_end );
+   TIME( gwmc_time );
+ 
+   /* july06: count it, but separately.
+    */
+   times( &start );
+   r_print_wmc_CNF();
+-  times( &end );
++  times( &ff_end );
+   TIME( gWMC_filetime );
+ 
+   if ( gcmd_line.debug && gcmd_line.R ) {
+diff --git a/repeated_states.c b/repeated_states.c
+index aecf1d7..a38a94a 100755
+--- a/repeated_states.c
++++ b/repeated_states.c
+@@ -380,7 +380,7 @@ Bool ehc_state_hashed( State *S, EhcNode *father, int op )
+   int i, Usum, Fsum, index;
+   EhcHashEntry *h;
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( gsearch_time );
+   times( &start );    
+ 
+@@ -402,7 +402,7 @@ Bool ehc_state_hashed( State *S, EhcNode *father, int op )
+ 			  h->ehc_node, father,
+ 			  NULL, NULL,
+ 			  op ) ) {
+-      times( &end );
++      times( &ff_end );
+       TIME( grs_time );
+       times( &start );
+       
+@@ -415,7 +415,7 @@ Bool ehc_state_hashed( State *S, EhcNode *father, int op )
+     h = h->next;
+   }
+   
+-  times( &end );
++  times( &ff_end );
+   TIME( grs_time );
+   times( &start );
+ 
+@@ -721,12 +721,12 @@ Bool dominates_conformant( State *S1, State *S2,
+       print_rs_encoded_clauses();
+     }
+     
+-    times( &end );
++    times( &ff_end );
+     TIME( grs_time );
+     times( &start );
+     grs_sat_calls++;
+     sat = rs_dp_CNF();
+-    times( &end );
++    times( &ff_end );
+     TIME( grs_sat_time );
+     times( &start );
+     if ( sat ) {
+@@ -745,12 +745,12 @@ Bool dominates_conformant( State *S1, State *S2,
+ 	printf("\n----------clauses :\n");
+ 	print_rs_encoded_clauses();
+       }
+-      times( &end );
++      times( &ff_end );
+       TIME( grs_time );
+       times( &start );
+       grs_sat_calls++;
+       sat = rs_dp_CNF();
+-      times( &end );
++      times( &ff_end );
+       TIME( grs_sat_time );
+       times( &start );
+       if ( sat ) {
+@@ -1633,7 +1633,7 @@ Bool bfs_state_hashed( State *S, BfsNode *father, int op  )
+   int Fsum, Usum, index;
+   BfsHashEntry *h;
+   
+-  times( &end );
++  times( &ff_end );
+   TIME( gsearch_time );
+   times( &start );    
+   
+@@ -1653,7 +1653,7 @@ Bool bfs_state_hashed( State *S, BfsNode *father, int op  )
+ 			  NULL,NULL,
+ 			  h->bfs_node, father,
+ 			  op ) ) {
+-      times( &end );
++      times( &ff_end );
+       TIME( grs_time );
+       times( &start );
+       
+@@ -1669,7 +1669,7 @@ Bool bfs_state_hashed( State *S, BfsNode *father, int op  )
+     }
+   }
+   
+-  times( &end );
++  times( &ff_end );
+   TIME( grs_time );
+   times( &start );
+   
+@@ -1789,7 +1789,7 @@ Bool stagnates( State *dest,
+   BfsNode *ibfs;
+   int anc = 1;
+   
+-  times( &end );
++  times( &ff_end );
+   TIME( gsearch_time );
+   times( &start );    
+   
+@@ -1798,7 +1798,7 @@ Bool stagnates( State *dest,
+       if ( single_stagnates( dest, 
+ 			     iehc, NULL,
+ 			     endtime, anc ) ) {
+-	times( &end );
++	times( &ff_end );
+ 	TIME( gss_time );
+ 	times( &start );
+ 	gss_hits++;
+@@ -1815,7 +1815,7 @@ Bool stagnates( State *dest,
+       if ( single_stagnates( dest, 
+ 			     NULL, ibfs,
+ 			     endtime, anc ) ) {
+-	times( &end );
++	times( &ff_end );
+ 	TIME( gss_time );
+ 	times( &start );
+ 	gss_hits++;
+@@ -1825,7 +1825,7 @@ Bool stagnates( State *dest,
+     }
+   }
+   
+-  times( &end );
++  times( &ff_end );
+   TIME( gss_time );
+   times( &start );
+   return FALSE;
+@@ -2042,7 +2042,7 @@ Bool single_stagnates( State *dest,
+     /* here it comes..
+      */
+     gss_sat_calls++;
+-    times( &end );
++    times( &ff_end );
+     TIME( gss_time );
+     sat = dp_CNF();
+     gss_time += gDP_time;
+@@ -2066,7 +2066,7 @@ Bool single_stagnates( State *dest,
+       /* here it comes..
+        */
+       gss_sat_calls++;
+-      times( &end );
++      times( &ff_end );
+       TIME( gss_time );
+       sat = dp_CNF();
+       gss_time += gDP_time;
+diff --git a/state_transitions.cpp b/state_transitions.cpp
+index 1519501..95e4e1b 100755
+--- a/state_transitions.cpp
++++ b/state_transitions.cpp
+@@ -365,7 +365,7 @@ Bool result_to_dest( State *dest,
+    * OP CAN CONTRADICT ITSELF OR WHEN THERE ARE POS/NEG CHECK FACTS!!
+    */
+  
+-  times( &end );
++  times( &ff_end );
+   TIME( gsearch_time );
+   times( &start );    
+   
+@@ -380,7 +380,7 @@ Bool result_to_dest( State *dest,
+ 
+   nextstart = gnum_clauses;
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( gcnf_time );
+   times( &start );
+   
+@@ -397,7 +397,7 @@ Bool result_to_dest( State *dest,
+   extend_dynamic_clauses_base_encoding( gnum_fixed_clauses, gnum_fixed_c );
+   nextcstart = gnum_c;
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( genc_time );
+   times( &start );
+ 
+@@ -560,7 +560,7 @@ Bool result_to_dest( State *dest,
+       Npp[ft] = TRUE;
+     }
+     
+-    times( &end );
++    times( &ff_end );
+     TIME( gsearch_time );
+     times( &start );    
+     
+@@ -572,7 +572,7 @@ Bool result_to_dest( State *dest,
+ 					   op, 
+ 					   Npp,
+ 					   FALSE );
+-    times( &end );
++    times( &ff_end );
+     TIME( gcnf_time );
+     times( &start );
+     /* goes over fixed until num, so some of these have been encoded above;
+@@ -580,7 +580,7 @@ Bool result_to_dest( State *dest,
+      */
+     extend_dynamic_clauses_base_encoding( nextstart, nextcstart );
+     gcnfs++;
+-    times( &end );
++    times( &ff_end );
+     TIME( genc_time );
+     times( &start );   
+     
+@@ -814,7 +814,7 @@ void handle_inferred_literals( State *dest,
+      */
+     /* do not count time for communicating clauses to Chaff.
+      */
+-    times( &end );
++    times( &ff_end );
+     TIME( gsearch_time );
+     gsat_calls++;
+     sat = dp_CNF();
+@@ -895,7 +895,7 @@ void handle_inferred_literals( State *dest,
+     /* here goes the SAT solver!
+      * curr CNF unsolvable --> fact proved false at endtime
+      */
+-    times( &end );
++    times( &ff_end );
+     TIME( gsearch_time );
+     gsat_calls++;
+     sat = dp_CNF();
+@@ -2896,7 +2896,7 @@ Bool internal_minisat_CNF( void )
+     }
+     S.addClause(lits);
+   }
+-  times( &end );
++  times( &ff_end );
+   TIME( gDP_parsetime );
+   gDP_time = 0;
+   times( &start );
+@@ -2904,7 +2904,7 @@ Bool internal_minisat_CNF( void )
+   if (!S.okay()) {
+     /* trivial instance
+      */
+-    times( &end );
++    times( &ff_end );
+     TIME( gDP_time );
+     return FALSE;
+   }
+@@ -2913,7 +2913,7 @@ Bool internal_minisat_CNF( void )
+ 
+   result = S.okay();
+ 
+-  times( &end );
++  times( &ff_end );
+   TIME( gDP_time );
+   return result;
+ 
+@@ -3267,14 +3267,14 @@ void external_cachet_CNF( double *a, double *b )
+ 
+   /* don't count time for file creation!
+    */
+-  times( &end );
++  times( &ff_end );
+   TIME( gwmc_time );
+ 
+   /* july06: count it, but separately.
+    */
+   times( &start );
+   print_wmc_CNF();
+-  times( &end );
++  times( &ff_end );
+   TIME( gWMC_filetime );
+ 
+   if ( gcmd_line.debug && gcmd_line.T ) {

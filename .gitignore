@@ -1,0 +1,23 @@
+.venv/
+results/
+__pycache__/
+.DS_Store
+
+# build products of Probabilistic-FF
+planners/probabilistic-ff/ff
+planners/probabilistic-ff/*.o
+planners/probabilistic-ff/lex.*.c
+planners/probabilistic-ff/scan-*.tab.[ch]
+planners/probabilistic-ff/Cachet-1.21-wmc/*.o
+planners/probabilistic-ff/Cachet-1.21-wmc/libsat.a
+planners/probabilistic-ff/Cachet-1.21-wmc/cachet
+planners/probabilistic-ff/MiniSat_v1.14/minisat
+
+# scratch files the planners write
+A
+CNF
+planners/probabilistic-cpces/sar_domain.pddl*
+planners/probabilistic-cpces/sar_problem.pddl*
+planners/probabilistic-cpces/*.txt
+planners/probabilistic-cpces/*.cnf
+planners/probabilistic-cpces/*.nnf

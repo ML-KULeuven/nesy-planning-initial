@@ -1,0 +1,49 @@
+# Object files
+*.o
+*.ko
+*.obj
+*.elf
+
+# Precompiled Headers
+*.gch
+*.pch
+
+# Libraries
+*.lib
+*.a
+*.la
+*.lo
+
+# Shared objects (inc. Windows DLLs)
+*.dll
+*.so
+*.so.*
+*.dylib
+
+# Executables
+*.exe
+*.out
+*.app
+*.i*86
+*.x86_64
+*.hex
+
+# Debug files
+*.dSYM/
+
+# --- added for the macOS port (see PORTING.md) ---
+ff
+relax.cpp.orig
+# flex/bison generated
+lex.fct_pddl.c
+lex.ops_pddl.c
+scan-fct_pddl.tab.c
+scan-fct_pddl.tab.h
+scan-ops_pddl.tab.c
+scan-ops_pddl.tab.h
+# planner scratch files written next to the binary
+A
+CNF
+validation/_t.pddl
+Cachet-1.21-wmc/cachet
+Cachet-1.21-wmc/libsat.a
